@@ -1,0 +1,11 @@
+# Learning notes stay on your laptop, not on GitHub
+notes/
+
+# Raw data is large and has its own license; only the small exported tables in data/ are committed
+raw/
+*.xlsx
+
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/

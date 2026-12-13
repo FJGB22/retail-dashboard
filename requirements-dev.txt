@@ -1,0 +1,9 @@
+# For working on your laptop: the app, the tests, and the export script.
+-r requirements.txt
+pytest>=7.0
+ruff>=0.5
+# The export script reuses the three retail repos, so it needs what they need.
+duckdb>=2.0,<3
+numpy>=1.26
+scikit-learn>=1.4
+openpyxl>=3.1
