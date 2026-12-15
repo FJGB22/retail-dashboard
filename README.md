@@ -12,7 +12,11 @@ small online shop asks every week:
 3. **Which stock forecast can the buyer trust?** Forecast against actual for the top 20 products,
    with a warning on every product where the forecast has run too low or too high.
 
-<!-- TODO: live link, 10-second GIF, and one finding in a sentence, once deployed. -->
+<!-- TODO: live link and a 10-second GIF, once deployed. -->
+
+**One finding:** the 4-week moving average is the most accurate of the three stock forecasts
+(WAPE 44.6%), but it runs 18% low overall and under-forecasts 9 of the top 20 products, so a
+buyer who orders exactly what it says will run short.
 
 ## Where the numbers come from
 
@@ -32,11 +36,13 @@ all.
 
 ## Decisions worth explaining
 
-<!-- TODO: check the first point against the numbers from the real export before publishing. -->
-
-- **The list ranks by risk x 12-month revenue, not risk alone.** On the test month, ranking by risk
-  alone finds more of the customers who leave, but ranking with revenue covers more of the money
-  they take with them. The Customers page shows both, so the choice is visible.
+- **The list ranks by risk x 12-month revenue, not risk alone, and that has a cost.** On the test
+  cutoff (1 Sep 2011), a list of 80 customers ranked by risk alone finds 6.1% of the customers who
+  leave and 83% of the people on it really leave, but it covers only 0.8% of their revenue.
+  Ranked by priority, the same list covers 13.1% of the revenue that leaves, but only 19% of the
+  people on it leave: most calls go to big customers who would have stayed. The default is
+  priority because a call to a large account is worth more; the Customers page shows both rankings
+  so the trade-off stays visible.
 - **Risk is shown as a ranking, not a promise.** The churn model's average predicted risk is higher
   than the real churn rate (see customer-churn-model), so the priority score is never labelled as
   revenue at risk.
@@ -69,4 +75,5 @@ To rebuild `data/` from the raw file, clone the three projects next to this one 
 
     python scripts/export_tables.py ../customer-churn-model/data/online_retail_II.parquet --repos ..
 
-The deployed app installs only `requirements.txt`: Streamlit, pandas, pyarrow and Altair.
+The deployed app installs only `requirements.txt`: Streamlit (1.51 or newer), pandas, pyarrow and
+Altair.

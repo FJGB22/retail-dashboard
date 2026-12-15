@@ -60,13 +60,17 @@ def cohort_matrix(cohorts: pd.DataFrame, last_month: pd.Timestamp) -> pd.DataFra
       A 0 there would look like everybody left.
     - month 0 is always 1.0, because every customer in a cohort bought in that month.
     """
-    # TODO(Jonathan): build the grid. Suggested steps:
-    #   1. pivot cohorts to index=cohort_month, columns=month_number, values=retention
-    #   2. reindex the columns so every month number from 0 to the largest one is present
-    #   3. fill the holes with 0.0
-    #   4. set every cell whose calendar month is after last_month back to NaN
-    #      (calendar month = cohort_month + month_number months)
-    raise NotImplementedError("cohort_matrix")
+    grid = cohorts.pivot(index="cohort_month", columns="month_number", values="retention")
+    # fill_value in reindex only fills the columns it adds; a hole in a column that already
+    # exists stays NaN, so fillna is still needed.
+    grid = grid.reindex(columns=range(int(grid.columns.max()) + 1)).fillna(0.0)
+    last_month = pd.Timestamp(last_month)
+    for cohort_month in grid.index:
+        for month_number in grid.columns:
+            calendar_month = pd.Timestamp(cohort_month) + pd.DateOffset(months=int(month_number))
+            if calendar_month > last_month:
+                grid.at[cohort_month, month_number] = np.nan
+    return grid
 
 
 # ---------------------------------------------------------------------------------------------
@@ -95,9 +99,16 @@ def contact_list(scores: pd.DataFrame, n: int, rank_by: str = "priority") -> pd.
     - n larger than the number of customers returns everyone; n < 1 raises ValueError;
       an unknown rank_by raises ValueError.
     """
-    # TODO(Jonathan): write it. Look at how kpi_change checks its input before doing the work,
-    # and at sort_values(..., ascending=[False, True]) for the tie-break.
-    raise NotImplementedError("contact_list")
+    if n < 1:
+        raise ValueError("n must be at least 1")
+    if rank_by not in RANKINGS:
+        raise ValueError("unknown rank_by")
+    # assign returns a copy, so the caller's table keeps its own columns (no hidden side effect).
+    picked = scores.assign(priority=scores["risk"] * scores["revenue_12m"])
+    picked = picked.sort_values(by=[rank_by, "customer_id"], ascending=[False, True])
+    picked = picked.head(n).reset_index(drop=True)
+    picked.insert(0, "rank", range(1, len(picked) + 1))
+    return picked
 
 
 def catch_rate(scored: pd.DataFrame, n: int, rank_by: str = "priority") -> dict:
@@ -166,6 +177,31 @@ def product_scorecard(
     - "ok"             otherwise
     An unknown method raises ValueError.
     """
-    # TODO(Jonathan): filter, group by stock_code, use wape() and bias() above on each group,
-    # then add the flag. np.select is one tidy way to turn several conditions into labels.
-    raise NotImplementedError("product_scorecard")
+    if method not in set(forecasts["method"]):
+        raise ValueError(f"unknown method {method!r}")
+    backtest = forecasts[(forecasts["kind"] == "backtest") & (forecasts["method"] == method)]
+    if backtest.empty:
+        raise ValueError(f"method {method!r} has no backtest rows; run the export again")
+
+    rows = [
+        {
+            "stock_code": code,
+            "weeks": len(g),
+            "wape": wape(g["actual"], g["forecast"]),
+            "bias": bias(g["actual"], g["forecast"]),
+        }
+        for code, g in backtest.groupby("stock_code")
+    ]
+    grouped = pd.DataFrame(rows)
+    # isna first so the "no sales" rule is visible at a glance; NaN < -limit is False anyway.
+    grouped["flag"] = np.select(
+        [grouped["bias"].isna(), grouped["bias"] < -limit, grouped["bias"] > limit],
+        ["no sales", "under-forecast", "over-forecast"],
+        default="ok",
+    )
+    # Largest miss first in either direction; products with no sales (NaN) go last.
+    grouped = grouped.assign(_size=grouped["bias"].abs())
+    grouped = grouped.sort_values(
+        by=["_size", "stock_code"], ascending=[False, True], na_position="last"
+    )
+    return grouped.drop(columns="_size").reset_index(drop=True)

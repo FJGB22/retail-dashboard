@@ -78,6 +78,21 @@ def test_cohort_matrix_missing_month_inside_the_data_is_zero():
     assert grid.loc["2011-02-01", 2] == 0.0  # April: nobody from February came back
 
 
+def test_cohort_matrix_hole_in_an_existing_column_is_zero():
+    # March cohort has no row for month 1, but column 1 exists because of other cohorts.
+    extra = pd.DataFrame(
+        {
+            "cohort_month": pd.to_datetime(["2011-03-01"]),
+            "month_number": [0],
+            "customers": [4],
+            "cohort_size": [4],
+            "retention": [1.0],
+        }
+    )
+    grid = m.cohort_matrix(pd.concat([cohort_table(), extra]), pd.Timestamp("2011-04-01"))
+    assert grid.loc["2011-03-01", 1] == 0.0  # April: inside the data, nobody came back
+
+
 def test_cohort_matrix_future_cells_are_empty_not_zero():
     grid = m.cohort_matrix(cohort_table(), pd.Timestamp("2011-04-01"))
     # February + 3 months = May, which is after the data ends.
@@ -202,3 +217,6 @@ def test_product_scorecard_limit_and_unknown_method():
     assert card.set_index("stock_code").loc["P2", "flag"] == "over-forecast"
     with pytest.raises(ValueError):
         m.product_scorecard(forecast_table(), "prophet")
+    only_next_week = forecast_table().assign(kind="next_week")
+    with pytest.raises(ValueError, match="no backtest rows"):
+        m.product_scorecard(only_next_week, "moving_avg_4")

@@ -1,0 +1,15 @@
+{
+  "demo_data": false,
+  "source_file": "online_retail_II.parquet",
+  "clean_rows": 1003213,
+  "first_sale": "2009-12-01",
+  "last_sale": "2011-12-09",
+  "test_cutoff": "2011-09-01",
+  "top_products": 20,
+  "holdout_weeks": 12,
+  "test_roc_auc": 0.762,
+  "test_churn_rate": 0.393,
+  "test_mean_risk": 0.52,
+  "latest_cutoff": "2011-12-10",
+  "latest_active_customers": 3463
+}
