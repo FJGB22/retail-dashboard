@@ -12,7 +12,9 @@ small online shop asks every week:
 3. **Which stock forecast can the buyer trust?** Forecast against actual for the top 20 products,
    with a warning on every product where the forecast has run too low or too high.
 
-<!-- TODO: live link and a 10-second GIF, once deployed. -->
+**Live app:** https://retail-dashboard-jonathan.streamlit.app
+
+<!-- TODO: a 10-second GIF of the three pages. -->
 
 **One finding:** the 4-week moving average is the most accurate of the three stock forecasts
 (WAPE 44.6%), but it runs 18% low overall and under-forecasts 9 of the top 20 products, so a
